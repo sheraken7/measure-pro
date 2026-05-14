@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MeasurePro" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <link rel="manifest" href="manifest.json" />
+  <title>MeasurePro – Carpenter Site Measure</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── SCREENS ── */
+    .screen { display: none; flex-direction: column; height: 100dvh; }
+    .screen.active { display: flex; }
+
+    /* ── HOME SCREEN ── */
+    #screen-home {
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 32px 24px;
+      background: linear-gradient(160deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+    }
+
+    .logo { font-size: 48px; }
+    .app-title { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+    .app-subtitle { font-size: 14px; color: #aaa; text-align: center; line-height: 1.5; max-width: 260px; }
+
+    .btn-primary {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 18px 40px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      max-width: 300px;
+      margin-top: 8px;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      padding: 14px 32px;
+      font-size: 15px;
+      cursor: pointer;
+      width: 100%;
+      max-width: 300px;
+    }
+    .btn-primary:active { opacity: 0.8; }
+    .btn-secondary:active { opacity: 0.7; }
+
+    .sessions-count {
+      font-size: 13px;
+      color: #666;
+      margin-top: 8px;
+    }
+
+    /* ── GUIDE SCREEN ── */
+    #screen-guide {
+      padding: 24px;
+      background: #0f0f1a;
+      gap: 20px;
+    }
+
+    .screen-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-back {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .screen-title { font-size: 20px; font-weight: 700; }
+
+    .guide-steps { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+    .guide-step {
+      background: rgba(255,255,255,0.05);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .step-num {
+      background: #e94560;
+      color: #fff;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .step-text strong { display: block; margin-bottom: 4px; font-size: 15px; }
+    .step-text p { font-size: 13px; color: #aaa; line-height: 1.5; }
+
+    .angle-diagram {
+      background: rgba(255,255,255,0.04);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+    }
+    .angle-diagram canvas { border-radius: 8px; }
+    .angle-label { font-size: 12px; color: #888; margin-top: 8px; }
+
+    /* ── CAMERA SCREEN ── */
+    #screen-camera {
+      background: #000;
+      position: relative;
+    }
+
+    #video-preview {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+
+    .camera-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Grid guide lines */
+    .guide-line {
+      position: absolute;
+      background: rgba(255,255,255,0.25);
+    }
+    .guide-line.h { height: 1px; width: 100%; }
+    .guide-line.v { width: 1px; height: 100%; }
+    .guide-line.h.third-1 { top: 33.3%; }
+    .guide-line.h.third-2 { top: 66.6%; }
+    .guide-line.v.third-1 { left: 33.3%; }
+    .guide-line.v.third-2 { left: 66.6%; }
+
+    .level-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .level-bar-wrap {
+      background: rgba(0,0,0,0.4);
+      border-radius: 20px;
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .level-text { font-size: 12px; font-weight: 600; }
+    .level-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #e94560;
+      transition: background 0.3s;
+    }
+    .level-dot.ok { background: #2ecc71; }
+
+    .camera-tip {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.6);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+
+    .camera-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 24px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.8));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 40px;
+    }
+
+    .btn-shutter {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer;
+      position: relative;
+    }
+    .btn-shutter::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .btn-shutter:active::after { opacity: 0.7; }
+
+    .btn-upload-photo {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-upload-photo span:first-child { font-size: 20px; }
+
+    .btn-flip-cam {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    #file-input { display: none; }
+
+    /* ── MEASURE SCREEN ── */
+    #screen-measure {
+      background: #0a0a14;
+    }
+
+    .measure-header {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #111122;
+      border-bottom: 1px solid #222;
+      flex-shrink: 0;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .mode-tab {
+      background: transparent;
+      border: 1px solid #333;
+      color: #aaa;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: #e94560;
+      border-color: #e94560;
+      color: #fff;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #photo-canvas {
+      position: absolute;
+      inset: 0;
+      cursor: crosshair;
+    }
+
+    /* Calibration banner */
+    .calib-banner {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      background: rgba(233,69,96,0.9);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Measure panel */
+    .measure-panel {
+      background: #111122;
+      border-top: 1px solid #222;
+      padding: 12px 16px;
+      flex-shrink: 0;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    .measurements-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .measurement-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .measurement-label { font-size: 13px; color: #aaa; }
+    .measurement-value { font-size: 16px; font-weight: 700; color: #2ecc71; }
+    .measurement-value.ref { color: #e94560; }
+
+    .btn-delete-meas {
+      background: none;
+      border: none;
+      color: #555;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    .btn-delete-meas:active { color: #e94560; }
+
+    .empty-state {
+      font-size: 13px;
+      color: #555;
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    /* Bottom actions */
+    .measure-actions {
+      padding: 10px 16px;
+      background: #111122;
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-action {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-action.danger { background: #e94560; color: #fff; }
+    .btn-action.safe { background: rgba(255,255,255,0.1); color: #fff; }
+    .btn-action.green { background: #27ae60; color: #fff; }
+
+    /* ── CALIB MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-sheet {
+      background: #1a1a2e;
+      border-radius: 20px 20px 0 0;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .modal-body { font-size: 14px; color: #aaa; line-height: 1.6; }
+
+    .input-group label { display: block; font-size: 13px; color: #aaa; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; }
+    .input-num {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid #333;
+      color: #fff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 18px;
+      text-align: center;
+    }
+    .unit-select {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid #333;
+      color: #fff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 16px;
+    }
+    .modal-actions { display: flex; gap: 10px; }
+    .btn-modal-cancel {
+      flex: 1; background: rgba(255,255,255,0.08); border: none; color: #aaa;
+      border-radius: 10px; padding: 14px; font-size: 15px; cursor: pointer;
+    }
+    .btn-modal-confirm {
+      flex: 2; background: #e94560; border: none; color: #fff;
+      border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+
+    /* ── RESULTS MODAL ── */
+    #results-modal .modal-sheet { gap: 12px; }
+    .results-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .result-name { font-size: 14px; color: #aaa; }
+    .result-val { font-size: 16px; font-weight: 700; }
+
+    /* ── INSTALL BANNER ── */
+    #install-banner {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #16213e;
+      border-top: 1px solid #333;
+      padding: 14px 20px;
+      z-index: 200;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #install-banner.show { display: flex; }
+    .install-text { font-size: 13px; color: #aaa; }
+    .install-actions { display: flex; gap: 8px; }
+    .btn-install { background: #e94560; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-dismiss { background: transparent; color: #666; border: none; padding: 10px; font-size: 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="logo">📐</div>
+  <div class="app-title">MeasurePro</div>
+  <div class="app-subtitle">Take a photo of any space and measure it — no tape required.</div>
+  <button class="btn-primary" onclick="goTo('guide')">New Measurement</button>
+  <button class="btn-secondary" onclick="goToCamera()">Quick Photo</button>
+  <div class="sessions-count" id="sessions-count"></div>
+</div>
+
+<!-- GUIDE -->
+<div id="screen-guide" class="screen">
+  <div class="screen-header">
+    <button class="btn-back" onclick="goTo('home')">← Back</button>
+    <div class="screen-title">Photo Guide</div>
+  </div>
+
+  <div class="guide-steps">
+    <div class="guide-step">
+      <div class="step-num">1</div>
+      <div class="step-text">
+        <strong>Stand facing the wall</strong>
+        <p>Position yourself directly in front of the surface you want to measure. Keep your back straight and phone at chest height.</p>
+      </div>
+    </div>
+    <div class="guide-step">
+      <div class="step-num">2</div>
+      <div class="step-text">
+        <strong>Keep phone level & horizontal</strong>
+        <p>Hold your phone in landscape or portrait. Use the level indicator in the camera to ensure the phone is not tilted. The green dot means you're level.</p>
+      </div>
+    </div>
+    <div class="guide-step">
+      <div class="step-num">3</div>
+      <div class="step-text">
+        <strong>Include a known reference</strong>
+        <p>Make sure one measurement you already know is visible in the photo — a door width, a window, or a tile. You'll use this to calibrate.</p>
+      </div>
+    </div>
+    <div class="guide-step">
+      <div class="step-num">4</div>
+      <div class="step-text">
+        <strong>Fill the frame with the wall</strong>
+        <p>Get close enough so the entire wall fills the camera frame. Avoid shooting at an angle — straight-on photos give the best accuracy.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="angle-diagram">
+    <canvas id="guide-canvas" width="260" height="140"></canvas>
+    <div class="angle-label">Stand directly in front of the wall · phone level · fill the frame</div>
+  </div>
+
+  <button class="btn-primary" onclick="goToCamera()" style="margin-bottom:16px">Open Camera</button>
+</div>
+
+<!-- CAMERA -->
+<div id="screen-camera" class="screen">
+  <video id="video-preview" autoplay playsinline muted></video>
+  <div class="camera-overlay">
+    <div class="guide-line h third-1"></div>
+    <div class="guide-line h third-2"></div>
+    <div class="guide-line v third-1"></div>
+    <div class="guide-line v third-2"></div>
+    <div class="level-indicator">
+      <div class="level-bar-wrap">
+        <span class="level-dot" id="level-dot"></span>
+        <span class="level-text" id="level-text">Checking level…</span>
+      </div>
+    </div>
+    <div class="camera-tip">Fill the wall in the frame · shoot straight-on</div>
+  </div>
+  <input type="file" id="file-input" accept="image/*" capture="environment" onchange="handleFileUpload(event)" />
+  <div class="camera-bottom">
+    <button class="btn-upload-photo" onclick="document.getElementById('file-input').click()">
+      <span>🖼️</span><span>Gallery</span>
+    </button>
+    <button class="btn-shutter" id="btn-shutter" onclick="capturePhoto()"></button>
+    <button class="btn-flip-cam" onclick="flipCamera()">🔄</button>
+  </div>
+</div>
+
+<!-- MEASURE -->
+<div id="screen-measure" class="screen">
+  <div class="measure-header">
+    <button class="btn-back" onclick="resetApp()">← New</button>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tab-calib" onclick="setMode('calib')">Calibrate</button>
+      <button class="mode-tab" id="tab-measure" onclick="setMode('measure')">Measure</button>
+    </div>
+    <button class="btn-secondary" style="padding:6px 12px;font-size:12px;width:auto" onclick="showResults()">Export</button>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="photo-canvas"></canvas>
+    <div class="calib-banner" id="calib-banner">
+      Tap the START of your reference distance
+    </div>
+  </div>
+
+  <div class="measure-panel">
+    <div class="panel-title" id="panel-title">Measurements</div>
+    <div class="measurements-list" id="measurements-list">
+      <div class="empty-state">No measurements yet. Calibrate first, then measure.</div>
+    </div>
+  </div>
+
+  <div class="measure-actions">
+    <button class="btn-action safe" onclick="undoLast()">Undo</button>
+    <button class="btn-action danger" onclick="clearAll()">Clear All</button>
+  </div>
+</div>
+
+<!-- CALIBRATION MODAL -->
+<div class="modal-overlay" id="calib-modal">
+  <div class="modal-sheet">
+    <div class="modal-title">Set Reference Distance</div>
+    <div class="modal-body">You marked two points. Enter the real-world distance between them.</div>
+    <div class="input-group">
+      <label>Distance</label>
+      <div class="input-row">
+        <input class="input-num" type="number" id="calib-value" placeholder="2.4" step="0.01" min="0.01" />
+        <select class="unit-select" id="calib-unit">
+          <option value="m">m</option>
+          <option value="cm">cm</option>
+          <option value="mm">mm</option>
+          <option value="ft">ft</option>
+          <option value="in">in</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="cancelCalib()">Cancel</button>
+      <button class="btn-modal-confirm" onclick="confirmCalib()">Set Reference</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS MODAL -->
+<div class="modal-overlay" id="results-modal">
+  <div class="modal-sheet">
+    <div class="modal-title">Measurements Summary</div>
+    <div class="results-list" id="results-list"></div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeResults()">Close</button>
+      <button class="btn-modal-confirm" onclick="copyResults()">📋 Copy All</button>
+    </div>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div class="install-text">Add MeasurePro to your home screen for quick access on site.</div>
+  <div class="install-actions">
+    <button class="btn-install" id="btn-install">Add to Home Screen</button>
+    <button class="btn-dismiss" onclick="dismissInstall()">Not now</button>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let currentPhoto = null;       // ImageBitmap or HTMLImageElement
+let pixelsPerUnit = null;      // pixels per 1 chosen unit
+let chosenUnit = 'm';
+let measurements = [];         // { label, pixels, real, unit, color }
+let pendingPoints = [];        // tap points for current line
+let appMode = 'calib';         // 'calib' | 'measure'
+let calibPoints = [];          // 2 points for calibration
+let stream = null;
+let facingMode = 'environment';
+let photoCtx = null;
+let photoCanvas = null;
+const COLORS = ['#2ecc71','#3498db','#f39c12','#9b59b6','#1abc9c','#e67e22','#00cec9','#fd79a8'];
+let colorIndex = 0;
+let sessionCount = parseInt(localStorage.getItem('mp_sessions') || '0');
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+function goTo(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (name === 'home') updateSessionCount();
+  if (name === 'guide') drawGuideDiagram();
+}
+
+function updateSessionCount() {
+  const el = document.getElementById('sessions-count');
+  el.textContent = sessionCount > 0 ? `${sessionCount} session${sessionCount !== 1 ? 's' : ''} recorded` : '';
+}
+
+// ─── CAMERA ───────────────────────────────────────────────────────────────────
+async function goToCamera() {
+  goTo('camera');
+  await startCamera();
+}
+
+async function startCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    document.getElementById('video-preview').srcObject = stream;
+  } catch (e) {
+    alert('Camera not accessible. Please use the Gallery button to upload a photo.');
+  }
+}
+
+function flipCamera() {
+  facingMode = facingMode === 'environment' ? 'user' : 'environment';
+  startCamera();
+}
+
+async function capturePhoto() {
+  const video = document.getElementById('video-preview');
+  const offscreen = document.createElement('canvas');
+  offscreen.width = video.videoWidth || 1280;
+  offscreen.height = video.videoHeight || 720;
+  offscreen.getContext('2d').drawImage(video, 0, 0);
+  loadPhotoFromCanvas(offscreen);
+}
+
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => loadPhotoFromImage(img);
+  img.src = URL.createObjectURL(file);
+  e.target.value = '';
+}
+
+function loadPhotoFromCanvas(offscreen) {
+  const img = new Image();
+  img.onload = () => loadPhotoFromImage(img);
+  img.src = offscreen.toDataURL('image/jpeg', 0.92);
+}
+
+function loadPhotoFromImage(img) {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  currentPhoto = img;
+  measurements = [];
+  calibPoints = [];
+  pendingPoints = [];
+  pixelsPerUnit = null;
+  colorIndex = 0;
+  appMode = 'calib';
+  sessionCount++;
+  localStorage.setItem('mp_sessions', sessionCount);
+  goTo('measure');
+  requestAnimationFrame(initMeasureCanvas);
+}
+
+// ─── MEASURE CANVAS ───────────────────────────────────────────────────────────
+function initMeasureCanvas() {
+  photoCanvas = document.getElementById('photo-canvas');
+  const wrap = photoCanvas.parentElement;
+  const ww = wrap.clientWidth;
+  const wh = wrap.clientHeight;
+  const ir = currentPhoto.width / currentPhoto.height;
+  const wr = ww / wh;
+  let dw, dh;
+  if (ir > wr) { dw = ww; dh = ww / ir; }
+  else { dh = wh; dw = wh * ir; }
+  photoCanvas.width = dw;
+  photoCanvas.height = dh;
+  photoCanvas.style.width = dw + 'px';
+  photoCanvas.style.height = dh + 'px';
+  photoCanvas.style.left = ((ww - dw) / 2) + 'px';
+  photoCanvas.style.top = ((wh - dh) / 2) + 'px';
+  photoCtx = photoCanvas.getContext('2d');
+  photoCanvas.onclick = handleCanvasTap;
+  photoCanvas.ontouchend = e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    const rect = photoCanvas.getBoundingClientRect();
+    handleCanvasTap({ clientX: t.clientX, clientY: t.clientY, target: photoCanvas });
+  };
+  redraw();
+  setMode('calib');
+}
+
+function redraw() {
+  if (!photoCtx || !currentPhoto) return;
+  photoCtx.drawImage(currentPhoto, 0, 0, photoCanvas.width, photoCanvas.height);
+
+  // draw all saved measurements
+  measurements.forEach(m => {
+    drawLine(m.p1, m.p2, m.color, m.label + ': ' + formatVal(m.real, m.unit));
+  });
+
+  // draw pending points
+  pendingPoints.forEach(p => drawDot(p, '#fff'));
+
+  // draw calib points
+  if (calibPoints.length === 1) drawDot(calibPoints[0], '#e94560');
+  if (calibPoints.length === 2) {
+    drawLine(calibPoints[0], calibPoints[1], '#e94560', 'REF');
+  }
+}
+
+function drawDot(p, color) {
+  photoCtx.beginPath();
+  photoCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+  photoCtx.fillStyle = color;
+  photoCtx.fill();
+  photoCtx.strokeStyle = '#fff';
+  photoCtx.lineWidth = 2;
+  photoCtx.stroke();
+}
+
+function drawLine(p1, p2, color, label) {
+  photoCtx.beginPath();
+  photoCtx.moveTo(p1.x, p1.y);
+  photoCtx.lineTo(p2.x, p2.y);
+  photoCtx.strokeStyle = color;
+  photoCtx.lineWidth = 2.5;
+  photoCtx.stroke();
+  drawDot(p1, color);
+  drawDot(p2, color);
+  // label at midpoint
+  const mx = (p1.x + p2.x) / 2;
+  const my = (p1.y + p2.y) / 2;
+  photoCtx.font = 'bold 13px -apple-system, sans-serif';
+  photoCtx.fillStyle = '#000';
+  const tw = photoCtx.measureText(label).width;
+  photoCtx.fillRect(mx - tw/2 - 5, my - 18, tw + 10, 22);
+  photoCtx.fillStyle = color;
+  photoCtx.textAlign = 'center';
+  photoCtx.fillText(label, mx, my - 2);
+  photoCtx.textAlign = 'left';
+}
+
+function pixelDist(p1, p2) {
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+
+function formatVal(real, unit) {
+  if (!unit) unit = chosenUnit;
+  return real.toFixed(2) + ' ' + unit;
+}
+
+// ─── TAP HANDLING ─────────────────────────────────────────────────────────────
+function handleCanvasTap(e) {
+  const rect = photoCanvas.getBoundingClientRect();
+  const scaleX = photoCanvas.width / rect.width;
+  const scaleY = photoCanvas.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
+  const p = { x, y };
+
+  if (appMode === 'calib') {
+    calibPoints.push(p);
+    if (calibPoints.length === 1) {
+      document.getElementById('calib-banner').textContent = 'Now tap the END of your reference distance';
+    } else if (calibPoints.length === 2) {
+      document.getElementById('calib-banner').style.display = 'none';
+      openCalibModal();
+    }
+  } else {
+    pendingPoints.push(p);
+    if (pendingPoints.length === 2) {
+      finalizeMeasurement();
+    }
+  }
+  redraw();
+}
+
+// ─── MODE ────────────────────────────────────────────────────────────────────
+function setMode(mode) {
+  appMode = mode;
+  document.getElementById('tab-calib').classList.toggle('active', mode === 'calib');
+  document.getElementById('tab-measure').classList.toggle('active', mode === 'measure');
+  const banner = document.getElementById('calib-banner');
+  if (mode === 'calib') {
+    calibPoints = [];
+    pendingPoints = [];
+    banner.style.display = 'block';
+    banner.textContent = 'Tap the START of your reference distance';
+  } else {
+    if (!pixelsPerUnit) {
+      alert('Please calibrate first! Switch to Calibrate tab and mark a known distance.');
+      setMode('calib');
+      return;
+    }
+    banner.style.display = 'none';
+    pendingPoints = [];
+  }
+  redraw();
+  updateMeasureList();
+}
+
+// ─── CALIBRATION ─────────────────────────────────────────────────────────────
+function openCalibModal() {
+  document.getElementById('calib-modal').classList.add('open');
+  document.getElementById('calib-value').focus();
+}
+
+function cancelCalib() {
+  document.getElementById('calib-modal').classList.remove('open');
+  calibPoints = [];
+  document.getElementById('calib-banner').style.display = 'block';
+  document.getElementById('calib-banner').textContent = 'Tap the START of your reference distance';
+  redraw();
+}
+
+function confirmCalib() {
+  const val = parseFloat(document.getElementById('calib-value').value);
+  if (!val || val <= 0) { alert('Please enter a valid distance.'); return; }
+  chosenUnit = document.getElementById('calib-unit').value;
+  const pxDist = pixelDist(calibPoints[0], calibPoints[1]);
+  pixelsPerUnit = pxDist / val;
+  document.getElementById('calib-modal').classList.remove('open');
+
+  // Save reference as a measurement entry
+  measurements.unshift({
+    label: 'REF',
+    p1: calibPoints[0],
+    p2: calibPoints[1],
+    pixels: pxDist,
+    real: val,
+    unit: chosenUnit,
+    color: '#e94560'
+  });
+  updateMeasureList();
+  setMode('measure');
+}
+
+// ─── MEASURE ─────────────────────────────────────────────────────────────────
+function finalizeMeasurement() {
+  const px = pixelDist(pendingPoints[0], pendingPoints[1]);
+  const real = px / pixelsPerUnit;
+  const color = COLORS[colorIndex % COLORS.length];
+  colorIndex++;
+  const n = measurements.filter(m => m.label !== 'REF').length + 1;
+  measurements.push({
+    label: 'M' + n,
+    p1: pendingPoints[0],
+    p2: pendingPoints[1],
+    pixels: px,
+    real,
+    unit: chosenUnit,
+    color
+  });
+  pendingPoints = [];
+  updateMeasureList();
+  redraw();
+}
+
+function updateMeasureList() {
+  const list = document.getElementById('measurements-list');
+  if (measurements.length === 0) {
+    list.innerHTML = '<div class="empty-state">No measurements yet. Calibrate first, then measure.</div>';
+    return;
+  }
+  list.innerHTML = measurements.map((m, i) => `
+    <div class="measurement-item">
+      <div class="measurement-label" style="color:${m.color}">${m.label}</div>
+      <div class="measurement-value ${m.label === 'REF' ? 'ref' : ''}">${formatVal(m.real, m.unit)}</div>
+      <button class="btn-delete-meas" onclick="deleteMeasurement(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function deleteMeasurement(i) {
+  const removed = measurements.splice(i, 1)[0];
+  if (removed.label === 'REF') {
+    pixelsPerUnit = null;
+    if (appMode === 'measure') setMode('calib');
+  }
+  updateMeasureList();
+  redraw();
+}
+
+function undoLast() {
+  if (pendingPoints.length > 0) {
+    pendingPoints.pop();
+    redraw();
+    return;
+  }
+  if (measurements.length > 0) {
+    const last = measurements[measurements.length - 1];
+    measurements.pop();
+    if (last.label === 'REF') {
+      pixelsPerUnit = null;
+      if (appMode === 'measure') setMode('calib');
+    }
+    updateMeasureList();
+    redraw();
+  }
+}
+
+function clearAll() {
+  if (!confirm('Clear all measurements?')) return;
+  measurements = [];
+  pendingPoints = [];
+  calibPoints = [];
+  pixelsPerUnit = null;
+  colorIndex = 0;
+  setMode('calib');
+}
+
+function resetApp() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  currentPhoto = null;
+  measurements = [];
+  calibPoints = [];
+  pendingPoints = [];
+  pixelsPerUnit = null;
+  goTo('home');
+}
+
+// ─── RESULTS / EXPORT ────────────────────────────────────────────────────────
+function showResults() {
+  const list = document.getElementById('results-list');
+  if (measurements.length === 0) { alert('No measurements to export.'); return; }
+  list.innerHTML = measurements.map(m => `
+    <div class="result-item">
+      <div class="result-name" style="color:${m.color}">${m.label}</div>
+      <div class="result-val">${formatVal(m.real, m.unit)}</div>
+    </div>
+  `).join('');
+  document.getElementById('results-modal').classList.add('open');
+}
+
+function closeResults() {
+  document.getElementById('results-modal').classList.remove('open');
+}
+
+function copyResults() {
+  const text = measurements.map(m => `${m.label}: ${formatVal(m.real, m.unit)}`).join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    alert('Measurements copied to clipboard!');
+  }).catch(() => {
+    prompt('Copy these measurements:', text);
+  });
+}
+
+// ─── DEVICE ORIENTATION (level) ───────────────────────────────────────────────
+window.addEventListener('deviceorientation', e => {
+  const beta = e.beta || 0;   // front/back tilt
+  const gamma = e.gamma || 0; // left/right tilt
+  const tilt = Math.abs(beta - 90) + Math.abs(gamma);
+  const dot = document.getElementById('level-dot');
+  const txt = document.getElementById('level-text');
+  if (!dot) return;
+  const isLevel = tilt < 8;
+  dot.classList.toggle('ok', isLevel);
+  txt.textContent = isLevel ? 'Level ✓' : `Tilt: ${tilt.toFixed(0)}°`;
+});
+
+// ─── GUIDE DIAGRAM ────────────────────────────────────────────────────────────
+function drawGuideDiagram() {
+  const c = document.getElementById('guide-canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  // background
+  ctx.fillStyle = '#0a0a14';
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // wall rectangle
+  ctx.strokeStyle = '#e94560';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 10, 220, 120);
+
+  // floor hint
+  ctx.fillStyle = '#333';
+  ctx.fillRect(20, 130, 220, 6);
+
+  // person icon (stick figure)
+  const px = 130, py = 70;
+  ctx.fillStyle = '#aaa';
+  ctx.beginPath(); ctx.arc(px, py - 34, 8, 0, Math.PI*2); ctx.fill(); // head
+  ctx.strokeStyle = '#aaa'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px, py-26); ctx.lineTo(px, py); ctx.stroke(); // body
+  ctx.beginPath(); ctx.moveTo(px, py-20); ctx.lineTo(px-12, py-8); ctx.stroke(); // left arm
+  ctx.beginPath(); ctx.moveTo(px, py-20); ctx.lineTo(px+12, py-8); ctx.stroke(); // right arm
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px-8, py+20); ctx.stroke(); // left leg
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px+8, py+20); ctx.stroke(); // right leg
+
+  // phone icon
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(px+14, py-28, 14, 20);
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(px+16, py-26, 10, 14);
+  ctx.fillStyle = '#e94560';
+  ctx.beginPath(); ctx.arc(px+21, py-8, 2, 0, Math.PI*2); ctx.fill();
+
+  // "correct" label
+  ctx.fillStyle = '#2ecc71';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('✓ STRAIGHT ON', 130, c.height - 4);
+}
+
+// ─── PWA INSTALL ─────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('mp_install_dismissed')) {
+    document.getElementById('install-banner').classList.add('show');
+  }
+});
+
+document.getElementById('btn-install').onclick = () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('install-banner').classList.remove('show');
+    });
+  }
+};
+
+function dismissInstall() {
+  localStorage.setItem('mp_install_dismissed', '1');
+  document.getElementById('install-banner').classList.remove('show');
+}
+
+// ─── SERVICE WORKER ──────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+updateSessionCount();
+</script>
+</body>
+</html>
